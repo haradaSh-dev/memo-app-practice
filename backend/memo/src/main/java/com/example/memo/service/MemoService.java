@@ -1,11 +1,14 @@
 package com.example.memo.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.memo.dto.MemoCreateRequest;
 import com.example.memo.dto.MemoUpdateRequest;
 import com.example.memo.entity.Memo;
+import com.example.memo.exception.MemoNotFoundException;
 import com.example.memo.repository.MemoRepository;
 
 @Service
@@ -19,24 +22,25 @@ public class MemoService {
     
     @Transactional
     public Memo create(MemoCreateRequest request){
-
         Memo memo = Memo.create(request.title(),request.content());
-
         return memoRepository.save(memo);
+    }
 
+    @Transactional(readOnly = true)
+    public List<Memo> getAll() {
+        return memoRepository.findAllNotDeleted();
     }
 
     @Transactional(readOnly = true)
     public Memo getById(Long id) {
-        return memoRepository.findById(id).orElse(null);
+        return memoRepository.findByIdAndNotDeleted(id)
+            .orElseThrow(() -> new MemoNotFoundException(id));
     }
 
     @Transactional
-    public Memo update(Long id,MemoUpdateRequest request){
-        Memo memo = memoRepository.findById(id).orElse(null);
-        if (memo == null) {
-            return null; // 今はエラーハンドリングしない
-        }
+    public Memo update(Long id, MemoUpdateRequest request){
+        Memo memo = memoRepository.findByIdAndNotDeleted(id)
+            .orElseThrow(() -> new MemoNotFoundException(id));
 
         memo.update(
             request.title(),
@@ -48,10 +52,8 @@ public class MemoService {
 
     @Transactional
     public void delete(Long id) {
-        Memo memo = memoRepository.findById(id).orElse(null);
-        if (memo == null) {
-            return;
-        }
+        Memo memo = memoRepository.findByIdAndNotDeleted(id)
+            .orElseThrow(() -> new MemoNotFoundException(id));
 
         memo.delete();
     }
